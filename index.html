@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stripe Pricing Analysis</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        /* Custom range slider styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 20px;
+            width: 20px;
+            border-radius: 50%;
+            background: currentColor;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 8px;
+            cursor: pointer;
+            background: #e2e8f0;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-50 font-sans text-slate-900 pb-12">
+
+    <!-- MANDATORY INFOGRAPHIC HEADER -->
+    <nav class="bg-white border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center gap-2">
+                    <div class="bg-indigo-600 text-white p-1.5 rounded font-bold text-xl">SPA</div>
+                    <span class="font-bold text-slate-700 tracking-tight">Stripe Pricing Analysis</span>
+                </div>
+                <div class="flex items-center">
+                    <span class="text-sm text-slate-500 bg-slate-100 px-3 py-1 rounded-full">March 23, 2026</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
+        <!-- Merchant Header -->
+        <div class="mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+                <h1 class="text-3xl font-bold text-slate-900 tracking-tight">Orange Aluminum</h1>
+                <p class="text-slate-500 flex items-center gap-2 mt-1">
+                    <i data-lucide="building-2" class="w-4 h-4"></i> Avg Vol: $393k/mo • AOV: $569.05
+                </p>
+            </div>
+            <div class="flex bg-white p-1 rounded-xl shadow-sm border border-slate-200">
+                <button id="tab-summary" onclick="switchTab('summary')" class="flex items-center gap-2 px-4 py-2 rounded-lg transition-all bg-indigo-600 text-white shadow-md">
+                    <i data-lucide="activity" class="w-[18px] h-[18px]"></i>
+                    <span class="font-medium">Analysis & Simulator</span>
+                </button>
+                <button id="tab-savings" onclick="switchTab('savings')" class="flex items-center gap-2 px-4 py-2 rounded-lg transition-all text-slate-600 hover:bg-slate-100">
+                    <i data-lucide="trending-up" class="w-[18px] h-[18px]"></i>
+                    <span class="font-medium">ROI Model</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- TAB: SUMMARY & SIMULATOR -->
+        <div id="view-summary" class="space-y-8 animate-in fade-in duration-500">
+            
+            <!-- INTERACTIVE SIMULATOR PANEL -->
+            <div class="bg-white p-6 md:p-8 rounded-3xl shadow-md border border-indigo-100 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-64 h-64 bg-indigo-50 rounded-full blur-3xl -mr-20 -mt-20 opacity-50 pointer-events-none"></div>
+                
+                <div class="flex flex-col lg:flex-row gap-8 items-center relative z-10">
+                    <div class="flex-1 w-full">
+                        <h3 class="text-xl font-bold mb-2 flex items-center gap-2 text-indigo-900">
+                            <i data-lucide="sliders-horizontal" class="w-5 h-5 text-indigo-600"></i>
+                            IC+ Scenario Simulator
+                        </h3>
+                        <p class="text-slate-500 text-sm mb-6">
+                            Because your current pricing is blended, underlying network costs are hidden. Adjust the slider to estimate your actual Interchange + Assessment costs.
+                        </p>
+                        
+                        <div class="mb-6">
+                            <div class="flex justify-between items-end mb-2">
+                                <label class="font-semibold text-slate-700">Estimated Network Costs (IC + Assessments)</label>
+                                <span id="val-network-pct" class="text-2xl font-bold text-indigo-600">2.20%</span>
+                            </div>
+                            <input 
+                                type="range" 
+                                id="slider-network-cost"
+                                min="1.75" max="2.50" step="0.01" value="2.2"
+                                class="text-indigo-600"
+                            />
+                            <div class="flex justify-between text-xs font-medium text-slate-400 mt-2">
+                                <span>1.75% (Highly Optimized)</span>
+                                <span>2.50% (Heavy Rewards/Corp)</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                            <h4 class="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">
+                                <i data-lucide="settings-2" class="w-4 h-4"></i> Stripe Proposed Pricing Structure
+                            </h4>
+                            <div class="flex flex-wrap gap-4 text-sm">
+                                <div class="flex-1 bg-white p-3 rounded-lg shadow-sm border border-slate-100">
+                                    <div class="text-slate-500 mb-1">Stripe Markup</div>
+                                    <div class="font-bold text-slate-900">0.57% + $0.20 / tx</div>
+                                </div>
+                                <div class="flex-1 bg-white p-3 rounded-lg shadow-sm border border-slate-100">
+                                    <div class="text-slate-500 mb-1">Stripe Radar (Fraud)</div>
+                                    <div class="font-bold text-slate-900">$0.05 / tx</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Real-time Results Card -->
+                    <div class="w-full lg:w-1/3 bg-indigo-900 rounded-2xl p-6 text-white shadow-xl">
+                        <h4 class="text-indigo-200 text-sm font-semibold uppercase tracking-wider mb-4">Simulated Impact</h4>
+                        
+                        <div class="space-y-6">
+                            <div>
+                                <div class="text-indigo-200 text-sm mb-1">Proposed Effective Rate</div>
+                                <div class="text-4xl font-bold flex items-end gap-2">
+                                    <span id="val-proposed-eff">2.51%</span>
+                                    <span id="val-eff-diff" class="text-lg font-medium mb-1">(0.49% vs Current)</span>
+                                </div>
+                            </div>
+
+                            <div class="pt-4 border-t border-indigo-800">
+                                <div class="text-indigo-200 text-sm mb-1">Projected Annual Savings</div>
+                                <div id="val-annual-savings" class="text-3xl font-bold text-emerald-400">
+                                    +$23,245
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col justify-between transition-all duration-300">
+                    <div class="flex justify-between items-start">
+                        <span class="text-sm font-semibold text-slate-500 uppercase tracking-wider">Current Effective Rate</span>
+                        <i data-lucide="percent" class="w-5 h-5 text-slate-500"></i>
+                    </div>
+                    <div class="text-2xl font-bold mt-2 text-slate-500">3.00%</div>
+                </div>
+                
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col justify-between transition-all duration-300">
+                    <div class="flex justify-between items-start">
+                        <span class="text-sm font-semibold text-slate-500 uppercase tracking-wider">Proposed Rate</span>
+                        <i id="icon-proposed-rate" data-lucide="zap" class="w-5 h-5"></i>
+                    </div>
+                    <div id="card-proposed-eff" class="text-2xl font-bold mt-2">2.51%</div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col justify-between transition-all duration-300">
+                    <div class="flex justify-between items-start">
+                        <span class="text-sm font-semibold text-slate-500 uppercase tracking-wider">Monthly Savings</span>
+                        <i id="icon-monthly-savings" data-lucide="dollar-sign" class="w-5 h-5"></i>
+                    </div>
+                    <div id="card-monthly-savings" class="text-2xl font-bold mt-2">$1,937</div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 flex flex-col justify-between transition-all duration-300">
+                    <div class="flex justify-between items-start">
+                        <span class="text-sm font-semibold text-slate-500 uppercase tracking-wider">Est. Network Costs</span>
+                        <i data-lucide="activity" class="w-5 h-5 text-slate-600"></i>
+                    </div>
+                    <div id="card-est-network" class="text-2xl font-bold mt-2 text-slate-600">$7,275/mo</div>
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-2 bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
+                    <h3 class="text-lg font-bold mb-6 flex items-center gap-2">
+                        <i data-lucide="bar-chart-3" class="w-5 h-5 text-indigo-600"></i> 
+                        Monthly Cost Comparison (Dynamic)
+                    </h3>
+                    <div class="h-80 relative">
+                        <canvas id="costChart"></canvas>
+                    </div>
+                </div>
+
+                <div class="bg-white p-8 rounded-2xl shadow-sm border border-slate-200">
+                    <h3 class="text-lg font-bold mb-6">Volume Mix Snapshot</h3>
+                    <div class="h-64 relative">
+                        <canvas id="mixChart"></canvas>
+                    </div>
+                    <div class="mt-4 space-y-2">
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="flex items-center gap-2"><div class="w-3 h-3 rounded-full bg-indigo-500"></div> Visa/MC/Disc</span>
+                            <span class="font-bold text-slate-700">76%</span>
+                        </div>
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="flex items-center gap-2"><div class="w-3 h-3 rounded-full bg-amber-500"></div> American Express</span>
+                            <span class="font-bold text-slate-700">24%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Optimization Callouts -->
+            <div class="max-w-2xl mx-auto">
+                <div class="bg-white p-8 rounded-3xl border border-slate-200 shadow-sm">
+                    <h3 class="text-xl font-bold mb-4 flex items-center gap-2">
+                        <i data-lucide="alert-circle" class="w-6 h-6 text-amber-500"></i>
+                        Monthly Fee Breakdown
+                    </h3>
+                    <div class="space-y-4 text-sm mt-6">
+                        <div class="flex justify-between p-3 bg-slate-50 rounded-lg">
+                            <span class="text-slate-600">Dynamic Network Cost (<span id="breakdown-net-pct">2.20</span>%)</span>
+                            <span id="breakdown-net-dollars" class="font-bold">$8,651</span>
+                        </div>
+                        <div class="flex justify-between p-3 bg-slate-50 rounded-lg">
+                            <span class="text-slate-600">Stripe Vol. Markup (0.57%)</span>
+                            <span id="breakdown-stripe-markup" class="font-bold">$2,241</span>
+                        </div>
+                        <div class="flex justify-between p-3 bg-slate-50 rounded-lg">
+                            <span class="text-slate-600">Stripe Tx + Radar ($0.25)</span>
+                            <span id="breakdown-stripe-fixed" class="font-bold">$173</span>
+                        </div>
+                        <div class="flex justify-between p-3 bg-indigo-50 rounded-lg border-t-2 border-indigo-100 font-bold">
+                            <span class="text-indigo-900">Total Simulated Monthly</span>
+                            <span id="breakdown-total" class="text-indigo-900">$9,689</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: ROI MODEL -->
+        <div id="view-savings" class="hidden animate-in slide-in-from-bottom duration-500">
+            <div class="bg-white p-10 rounded-3xl shadow-sm border border-slate-200">
+                <h3 class="text-2xl font-bold mb-2">Dynamic 2-Year ROI Model</h3>
+                <p class="text-slate-500 mb-8">
+                    A transparent breakdown of how authorization rate uplift generates net-new profit, combined with your processing savings.
+                </p>
+                
+                <!-- Slider Section -->
+                <div class="mb-8 p-6 bg-slate-50 rounded-2xl border border-slate-200 max-w-2xl mx-auto">
+                    <div>
+                        <div class="flex justify-between items-end mb-2">
+                            <label class="font-semibold text-slate-700">Estimated Auth Rate Uplift</label>
+                            <span id="val-auth-pct" class="text-xl font-bold text-emerald-600">+0.50%</span>
+                        </div>
+                        <input 
+                            type="range" 
+                            id="slider-auth-uplift"
+                            min="0" max="2.0" step="0.1" value="0.5"
+                            class="text-emerald-500"
+                        />
+                        <div class="text-xs font-medium text-slate-400 mt-2 text-center">
+                            Industry average authorization uplift with Stripe is 0.5% - 1.5%
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Positive ROI View -->
+                <div id="roi-positive-view">
+                    <!-- Visual Math Equation for Auth Uplift -->
+                    <div class="bg-white border border-slate-200 shadow-sm rounded-3xl p-6 md:p-8 mb-10">
+                        <h4 class="text-lg font-bold text-slate-900 mb-6 border-b border-slate-100 pb-4">
+                            How Auth Uplift Generates Net Profit (Year 1)
+                        </h4>
+                        <div class="flex flex-col lg:flex-row items-center justify-between gap-4">
+                            
+                            <!-- Step 1: New Volume -->
+                            <div class="flex-1 bg-slate-50 p-6 rounded-2xl border border-slate-200 w-full text-center relative">
+                                <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">New Sales Volume</p>
+                                <p id="eq-new-vol" class="text-3xl font-black text-slate-800">$23,594</p>
+                                <p class="text-xs text-slate-500 mt-2">Based on <span id="eq-auth-pct">0.5</span>% uplift</p>
+                            </div>
+
+                            <!-- Minus Sign -->
+                            <div class="w-12 h-12 shrink-0 bg-slate-100 rounded-full flex items-center justify-center text-slate-400 font-black text-2xl shadow-inner">
+                                -
+                            </div>
+
+                            <!-- Step 2: Cost -->
+                            <div class="flex-1 bg-red-50 p-6 rounded-2xl border border-red-100 w-full text-center relative">
+                                <p class="text-xs font-bold text-red-500 uppercase tracking-wider mb-2">Cost to Process</p>
+                                <p id="eq-cost" class="text-3xl font-black text-red-600">$592</p>
+                                <p class="text-xs text-red-500 mt-2">At <span id="eq-eff-rate">2.51</span>% eff. rate</p>
+                            </div>
+
+                            <!-- Equals Sign -->
+                            <div class="w-12 h-12 shrink-0 bg-slate-100 rounded-full flex items-center justify-center text-slate-400 font-black text-2xl shadow-inner">
+                                =
+                            </div>
+
+                            <!-- Step 3: Net Profit -->
+                            <div class="flex-1 bg-emerald-50 p-6 rounded-2xl border border-emerald-200 w-full text-center relative shadow-sm">
+                                <p class="text-xs font-bold text-emerald-600 uppercase tracking-wider mb-2">Net New Profit</p>
+                                <p id="eq-net" class="text-3xl font-black text-emerald-600">$23,002</p>
+                                <p class="text-xs text-emerald-600 mt-2">Added to your bottom line</p>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- Un-stacked Side-by-Side Chart -->
+                    <div class="h-80 mb-10 relative">
+                        <h4 class="text-lg font-bold text-slate-900 mb-4 text-center">Combined 2-Year Value Engine</h4>
+                        <canvas id="roiChart"></canvas>
+                    </div>
+
+                    <div class="bg-slate-50 rounded-2xl p-6 border border-slate-200">
+                        <h4 class="text-bold mb-4 font-bold">Total Value Summary</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <div>
+                                <p class="text-sm text-slate-500 uppercase">Annual Auth Vol Uplift</p>
+                                <p id="sum-annual-uplift" class="text-xl font-bold text-slate-800">+$23,594</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-slate-500 uppercase">Cumulative 2-Year Net Value</p>
+                                <p id="sum-cum-value" class="text-xl font-bold text-indigo-600">$98,826</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-slate-500 uppercase">Total Value in Basis Points</p>
+                                <p id="sum-bps" class="text-xl font-bold text-slate-800">102 bps</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Negative ROI View -->
+                <div id="roi-negative-view" class="hidden py-20 text-center flex flex-col items-center justify-center">
+                    <i data-lucide="alert-circle" class="w-12 h-12 text-red-400 mb-4"></i>
+                    <h4 class="text-xl font-bold text-slate-900 mb-2">No Positive Value Projected</h4>
+                    <p class="text-slate-500 max-w-md">
+                        Based on the current assumptions, the cost of processing outweighs the combined benefits of processing savings and authorization uplift. Adjust the sliders to explore different scenarios.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 mb-8 text-center text-slate-400 text-sm">
+        Pricing scenario is for analysis purposes only. Final rates subject to underwriting approval.
+    </footer>
+
+    <script>
+        // Data & State
+        const stats = {
+            grossVolume: 393225,
+            totalFees: 11790,
+            transactions: 691,
+            currentEffRate: 3.00,
+            aov: 569.05
+        };
+        const stripeMarkupPct = 0.57;
+        const stripeMarkupFixed = 0.25;
+
+        let networkCostPct = 2.2;
+        let authUpliftPct = 0.5;
+
+        // Charts
+        let costChart, mixChart, roiChart;
+
+        // Formatters
+        const formatMoney = (val) => '$' + Math.round(val).toLocaleString();
+
+        // Tab Switching Logic
+        function switchTab(tabId) {
+            const summaryBtn = document.getElementById('tab-summary');
+            const savingsBtn = document.getElementById('tab-savings');
+            const summaryView = document.getElementById('view-summary');
+            const savingsView = document.getElementById('view-savings');
+
+            if (tabId === 'summary') {
+                summaryBtn.className = "flex items-center gap-2 px-4 py-2 rounded-lg transition-all bg-indigo-600 text-white shadow-md";
+                savingsBtn.className = "flex items-center gap-2 px-4 py-2 rounded-lg transition-all text-slate-600 hover:bg-slate-100";
+                summaryView.classList.remove('hidden');
+                savingsView.classList.add('hidden');
+            } else {
+                savingsBtn.className = "flex items-center gap-2 px-4 py-2 rounded-lg transition-all bg-indigo-600 text-white shadow-md";
+                summaryBtn.className = "flex items-center gap-2 px-4 py-2 rounded-lg transition-all text-slate-600 hover:bg-slate-100";
+                savingsView.classList.remove('hidden');
+                summaryView.classList.add('hidden');
+            }
+        }
+
+        // Initialize Charts
+        function initCharts() {
+            // Cost Comparison Chart
+            const ctxCost = document.getElementById('costChart').getContext('2d');
+            costChart = new Chart(ctxCost, {
+                type: 'bar',
+                data: {
+                    labels: ['Current (Blended)', 'Stripe (IC+)'],
+                    datasets: [{
+                        label: 'Est. Monthly Cost',
+                        data: [0, 0],
+                        backgroundColor: ['#64748b', '#4f46e5'],
+                        borderRadius: { topLeft: 8, topRight: 8 },
+                        barPercentage: 0.6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => formatMoney(ctx.raw) } } },
+                    scales: {
+                        y: { border: {display: false}, grid: { borderDash: [3, 3] }, ticks: { callback: (val) => '$' + val } },
+                        x: { border: {display: false}, grid: { display: false }, ticks: { font: { weight: 'bold' } } }
+                    }
+                }
+            });
+
+            // Volume Mix Chart
+            const ctxMix = document.getElementById('mixChart').getContext('2d');
+            mixChart = new Chart(ctxMix, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Visa/MC/Disc', 'American Express'],
+                    datasets: [{
+                        data: [76, 24],
+                        backgroundColor: ['#4f46e5', '#f59e0b'],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: { legend: { display: false }, tooltip: { callbacks: { label: (ctx) => ' ' + ctx.raw + '%' } } }
+                }
+            });
+
+            // ROI Chart
+            const ctxRoi = document.getElementById('roiChart').getContext('2d');
+            roiChart = new Chart(ctxRoi, {
+                type: 'bar',
+                data: {
+                    labels: ['Year 1', 'Year 2'],
+                    datasets: [
+                        { label: 'Processing Savings', data: [0, 0], backgroundColor: '#4f46e5', borderRadius: { topLeft: 6, topRight: 6 } },
+                        { label: 'Net Auth Uplift Profit', data: [0, 0], backgroundColor: '#10b981', borderRadius: { topLeft: 6, topRight: 6 } }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { position: 'top', labels: { usePointStyle: true, pointStyle: 'circle' } },
+                        tooltip: { callbacks: { label: (ctx) => ' ' + ctx.dataset.label + ': ' + formatMoney(ctx.raw) } }
+                    },
+                    scales: {
+                        y: { border: {display: false}, grid: { borderDash: [3, 3] }, ticks: { callback: (val) => '$' + (val/1000) + 'k' } },
+                        x: { border: {display: false}, grid: { display: false }, ticks: { font: { weight: 'bold' } } }
+                    }
+                }
+            });
+        }
+
+        // Calculation and DOM Update Engine
+        function updateCalculations() {
+            // Core Math
+            const networkCostDollars = stats.grossVolume * (networkCostPct / 100);
+            const stripeMarkupDollars = stats.grossVolume * (stripeMarkupPct / 100);
+            const stripeFixedDollars = stats.transactions * stripeMarkupFixed;
+            
+            const proposedCost = networkCostDollars + stripeMarkupDollars + stripeFixedDollars;
+            const proposedEffRate = (proposedCost / stats.grossVolume) * 100;
+            
+            const monthlySavings = stats.totalFees - proposedCost;
+            const annualSavings = monthlySavings * 12;
+
+            // Auth Uplift Math
+            const authUpliftVolMonthly = stats.grossVolume * (authUpliftPct / 100);
+            const costOfUpliftMonthly = authUpliftVolMonthly * (proposedEffRate / 100);
+            const netUpliftRevenueMonthly = authUpliftVolMonthly - costOfUpliftMonthly;
+            const totalAnnualValue = (monthlySavings + netUpliftRevenueMonthly) * 12;
+
+            const annualAuthUpliftVol = authUpliftVolMonthly * 12;
+            const annualCostOfUplift = costOfUpliftMonthly * 12;
+            const annualNetUplift = netUpliftRevenueMonthly * 12;
+
+            // -- Update DOM Elements --
+            
+            // Slider Text
+            document.getElementById('val-network-pct').textContent = networkCostPct.toFixed(2) + '%';
+            document.getElementById('val-auth-pct').textContent = '+' + authUpliftPct.toFixed(2) + '%';
+
+            // Top Cards & Hero Stats
+            document.getElementById('val-proposed-eff').textContent = proposedEffRate.toFixed(2) + '%';
+            document.getElementById('card-proposed-eff').textContent = proposedEffRate.toFixed(2) + '%';
+            
+            const rateDiff = (stats.currentEffRate - proposedEffRate).toFixed(2);
+            const diffEl = document.getElementById('val-eff-diff');
+            diffEl.textContent = `(${rateDiff}% vs Current)`;
+            
+            // Coloring logic for rates/savings
+            if (proposedEffRate < stats.currentEffRate) {
+                diffEl.className = "text-lg font-medium mb-1 text-emerald-400";
+                document.getElementById('card-proposed-eff').className = "text-2xl font-bold mt-2 text-emerald-500";
+                document.getElementById('icon-proposed-rate').setAttribute('class', 'w-5 h-5 text-emerald-500');
+            } else {
+                diffEl.className = "text-lg font-medium mb-1 text-red-400";
+                document.getElementById('card-proposed-eff').className = "text-2xl font-bold mt-2 text-amber-500";
+                document.getElementById('icon-proposed-rate').setAttribute('class', 'w-5 h-5 text-amber-500');
+            }
+
+            document.getElementById('val-annual-savings').textContent = (annualSavings > 0 ? '+' : '') + formatMoney(annualSavings);
+            document.getElementById('val-annual-savings').className = "text-3xl font-bold " + (annualSavings > 0 ? "text-emerald-400" : "text-red-400");
+            
+            document.getElementById('card-monthly-savings').textContent = formatMoney(monthlySavings);
+            if (monthlySavings > 0) {
+                document.getElementById('card-monthly-savings').className = "text-2xl font-bold mt-2 text-indigo-600";
+                document.getElementById('icon-monthly-savings').setAttribute('class', 'w-5 h-5 text-indigo-600');
+            } else {
+                document.getElementById('card-monthly-savings').className = "text-2xl font-bold mt-2 text-red-500";
+                document.getElementById('icon-monthly-savings').setAttribute('class', 'w-5 h-5 text-red-500');
+            }
+
+            document.getElementById('card-est-network').textContent = formatMoney(networkCostDollars) + '/mo';
+
+            // Breakdown
+            document.getElementById('breakdown-net-pct').textContent = networkCostPct.toFixed(2);
+            document.getElementById('breakdown-net-dollars').textContent = formatMoney(networkCostDollars);
+            document.getElementById('breakdown-stripe-markup').textContent = formatMoney(stripeMarkupDollars);
+            document.getElementById('breakdown-stripe-fixed').textContent = formatMoney(stripeFixedDollars);
+            document.getElementById('breakdown-total').textContent = formatMoney(proposedCost);
+
+            // ROI View Logic
+            if (totalAnnualValue > 0) {
+                document.getElementById('roi-positive-view').classList.remove('hidden');
+                document.getElementById('roi-negative-view').classList.add('hidden');
+                
+                // Visual Equation
+                document.getElementById('eq-new-vol').textContent = formatMoney(annualAuthUpliftVol);
+                document.getElementById('eq-auth-pct').textContent = authUpliftPct.toFixed(2);
+                document.getElementById('eq-cost').textContent = formatMoney(annualCostOfUplift);
+                document.getElementById('eq-eff-rate').textContent = proposedEffRate.toFixed(2);
+                document.getElementById('eq-net').textContent = formatMoney(annualNetUplift);
+
+                // ROI Summary
+                document.getElementById('sum-annual-uplift').textContent = '+' + formatMoney(annualAuthUpliftVol);
+                document.getElementById('sum-cum-value').textContent = formatMoney(totalAnnualValue + (totalAnnualValue * 1.05));
+                
+                const bpsValue = (((monthlySavings + netUpliftRevenueMonthly) / stats.grossVolume) * 10000).toFixed(0);
+                document.getElementById('sum-bps').textContent = bpsValue + ' bps';
+
+            } else {
+                document.getElementById('roi-positive-view').classList.add('hidden');
+                document.getElementById('roi-negative-view').classList.remove('hidden');
+            }
+
+            // -- Update Charts --
+            if (costChart) {
+                costChart.data.datasets[0].data = [stats.totalFees, proposedCost];
+                costChart.update();
+            }
+
+            if (roiChart && totalAnnualValue > 0) {
+                roiChart.data.datasets[0].data = [annualSavings, annualSavings * 1.05];
+                roiChart.data.datasets[1].data = [annualNetUplift, annualNetUplift * 1.05];
+                roiChart.update();
+            }
+
+            // Refresh icons to ensure conditional classes map to SVGs
+            lucide.createIcons();
+        }
+
+        // Event Listeners
+        document.addEventListener('DOMContentLoaded', () => {
+            initCharts();
+            updateCalculations();
+            
+            // Slider listeners
+            document.getElementById('slider-network-cost').addEventListener('input', (e) => {
+                networkCostPct = parseFloat(e.target.value);
+                updateCalculations();
+            });
+
+            document.getElementById('slider-auth-uplift').addEventListener('input', (e) => {
+                authUpliftPct = parseFloat(e.target.value);
+                updateCalculations();
+            });
+        });
+
+    </script>
+</body>
+</html>
